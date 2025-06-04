@@ -8,6 +8,15 @@
 
 I wanted to see how well an LSTM could forecast energy demand compared to traditional methods like Prophet and SARIMA. Used 4 years of Ontario's hourly demand data (2021-2024) to test this out.
 
+
+## 🔬 Methodology
+
+**Data preprocessing:** Standard scaling and feature engineering applied. Stationarity testing was initially coded but removed as it's only relevant for SARIMA - hourly energy demand data is inherently stationary at this resolution.
+
+**Train/test split:** 80/20 chronological split (Jan 2021 - Jun 2024 for training)
+
+**Evaluation:** Out-of-sample testing on 7 months of 2024 data plus last week (169 hours) analysis
+
 ## 📊 Results
 
 ### 20% Holdout Test (7 months of 2024 data)
