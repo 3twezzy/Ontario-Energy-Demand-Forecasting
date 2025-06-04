@@ -60,6 +60,16 @@ This happens because errors accumulate over time as the model uses its own predi
 - **For practical use**: LSTM for 1-3 day forecasts, ensemble approach for longer horizons
 - **Simple models often win** - don't overcomplicate the architecture
 
+ ## Next Steps
+
+* **Ensemble modeling**: Combine LSTM (days 1-3) with Prophet (days 4-7) to leverage each model's strengths
+* **External features**: Add weather data, holidays, and economic indicators for better accuracy
+* **Multi-horizon approach**: Train separate models optimized for different forecast periods
+* **Attention mechanisms**: Experiment with Transformers that might handle long sequences better
+* **Production pipeline**: Build real-time forecasting with model monitoring and retraining
+* **Error analysis**: Figure out when/why models fail to improve robustness
+* **Probabilistic forecasting**: Add uncertainty quantification for confidence intervals
+
 ## 📍 Data Source
 
 Historical hourly energy demand from Ontario's electricity system operator (IESO) 🇨🇦
