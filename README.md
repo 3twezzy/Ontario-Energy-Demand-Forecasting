@@ -38,7 +38,7 @@ I wanted to see how well an LSTM could forecast energy demand compared to tradit
 *Note: R² values omitted as they're misleading for noisy electricity data - MAE/MAPE are more meaningful metrics for evaluating forecast accuracy in energy systems.*
 
 
-**LSTM won both tests **
+**LSTM won both tests**
 
 ## 🧠 The LSTM Setup
 
