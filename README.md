@@ -1,7 +1,9 @@
 # ⚡ Ontario Energy Demand Forecasting
 
 *Comparing LSTM, Prophet, and SARIMA for predicting hourly energy demand in Ontario*
+
 *Built this mostly out of curiosity to see how modern deep learning stacks up against traditional forecasting methods. Turns out neural networks can learn energy patterns pretty well!*
+
 ---
 
 ## 🔍 What I Built
