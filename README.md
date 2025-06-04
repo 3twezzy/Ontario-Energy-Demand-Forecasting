@@ -1,7 +1,11 @@
 ⚡ Ontario Energy Demand Forecasting
 Comparing LSTM, Prophet, and SARIMA for predicting hourly energy demand in Ontario.
+
+
 🔍 What I built
 I wanted to see how well an LSTM could forecast energy demand compared to traditional methods like Prophet and SARIMA. Used 4 years of Ontario's hourly demand data (2021-2024) to test this out.
+
+
 📊 Results
 20% holdout test (7 months of 2024 data):
 
@@ -9,7 +13,7 @@ I wanted to see how well an LSTM could forecast energy demand compared to tradit
 🔮 Prophet: 2,453 MW error (15.2% MAPE)
 📈 SARIMA: 2,669 MW error (17.6% MAPE)
 
-Last week test:
+Last week test (168 hours) :
 
 🏆 LSTM: 994 MW error (6.4% MAPE)
 🔮 Prophet: 1,280 MW error (8.1% MAPE)
