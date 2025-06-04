@@ -33,6 +33,9 @@ I wanted to see how well an LSTM could forecast energy demand compared to tradit
 | 🔮 Prophet | 1,280 | 8.1% | |
 | 📈 SARIMA | 1,821 | 11.7% | |
 
+*Note: R² values omitted as they're misleading for noisy electricity data - MAE/MAPE are more meaningful metrics for evaluating forecast accuracy in energy systems.*
+
+
 **LSTM won both tests by 30-60% margin! 🎉**
 
 ## 🧠 The LSTM Setup
