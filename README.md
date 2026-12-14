@@ -1,96 +1,123 @@
 # ⚡ Ontario Energy Demand Forecasting
 
-*Comparing LSTM, Prophet, and SARIMA for predicting hourly energy demand in Ontario*
+*Comparing an LSTM, Prophet, SARIMA and a naive baseline for forecasting Ontario's hourly energy demand a week ahead*
 
-*Built this mostly out of curiosity to see how modern deep learning stacks up against traditional forecasting methods. Turns out neural networks can learn energy patterns pretty well!*
+*Built this mostly out of curiosity to see how deep learning stacks up against traditional forecasting methods. Turns out a simple LSTM does pretty well, and simpler beat complex!*
 
 ---
 
 ## 🔍 What I Built
 
-I wanted to see how well an LSTM could forecast energy demand compared to traditional methods like Prophet and SARIMA. Used 4 years of Ontario's hourly demand data (2021-2024) to test this out.
+A model that takes the last week of hourly demand and forecasts the next 7 days (168 hours). I compared 4 approaches:
 
+- 🧠 **LSTM**: small neural network, 1 week in → next week out
+- 📋 **Naive**: just copy last week. The "is this even worth it" baseline.
+- 🔮 **Prophet**: Facebook's seasonality-based forecaster
+- 📈 **SARIMA**: classic statistical time series model
+
+Data is 4 years of Ontario hourly demand from IESO (2021-2024), plus real January 2025 data for a final check.
+
+## 🧹 Data Cleaning
+
+Checked for text in number columns, missing values, duplicates, missing hours and impossible values. The IESO data came back clean on every check.
+
+Outliers were flagged with the IQR method, and all 104 turned out to be **summer peaks** (June-September heatwaves). I **kept them**. That's not bad data, it's exactly what an energy company needs to forecast. Fun finding: Ontario is a **summer-peaking grid**. A lot of homes heat with natural gas, but AC is all electric, so heatwaves push demand way past anything winter does.
 
 ## 🔬 Methodology
 
-**Data preprocessing:** Standard scaling and feature engineering applied. Stationarity testing was initially coded but removed as it's only relevant for SARIMA - hourly energy demand data is inherently stationary at this resolution.
+**Split by time** so the model never sees the future:
+| Set | Period | Used for |
+|-----|--------|----------|
+| Train | Jan 2021 - Oct 2023 | Training |
+| Validation | Oct 2023 - May 2024 | Early stopping only |
+| Test | Jun - Dec 2024 | Final evaluation, touched once |
 
-**Train/test split:** 80/20 chronological split (Jan 2021 - Jun 2024 for training)
+**Fair comparison:** all 4 models forecast the same 30 weeks (Jun 3 - Dec 30, 2024). Each forecast starts at the same hour and only uses data from before that hour.
 
-**Evaluation:** Out-of-sample testing on 7 months of 2024 data plus last week (169 hours) analysis
+**No leakage:** scalers fit on training data only, and training windows never overlap the test period.
 
 ## 📊 Results
 
-### 20% Holdout Test (7 months of 2024 data)
-| Model | MAE (MW) | MAPE | Result |
-|-------|----------|------|--------|
-| 🏆 **LSTM** | **1,362** | **8.5%** | **Winner** |
-| 🔮 Prophet | 2,453 | 15.2% | |
-| 📈 SARIMA | 2,669 | 17.6% | |
+### 30-week test (Jun - Dec 2024)
+| Model | MAE (MW) | RMSE (MW) | MAPE | Day 1 MAPE | Day 7 MAPE |
+|-------|----------|-----------|------|------------|------------|
+| 🏆 **LSTM** | **1,003** | **1,335** | **6.0%** | 4.2% | **7.9%** |
+| 📋 Naive (last week) | 1,412 | 1,968 | 8.5% | 9.2% | 9.6% |
+| 🔮 Prophet | 1,616 | 1,902 | 10.4% | 11.1% | 11.1% |
+| 📈 SARIMA | 1,638 | 2,237 | 10.3% | **4.1%** | 14.8% |
 
-### Last Week Test (168 hours)
-| Model | MAE (MW) | MAPE | Result |
-|-------|----------|------|--------|
-| 🏆 **LSTM** | **994** | **6.4%** | **Winner** |
-| 🔮 Prophet | 1,280 | 8.1% | |
-| 📈 SARIMA | 1,821 | 11.7% | |
+**LSTM is ~29% better than just copying last week**, and the best model from day 2 onward.
 
-*Note: R² values omitted as they're misleading for noisy electricity data - MAE/MAPE are more meaningful metrics for evaluating forecast accuracy in energy systems.*
-
-
-**LSTM won both tests**
+### Real 2025 test (Jan 1-7, 2025)
+Forecast the first week of 2025 and checked it against real IESO data the model had never seen: **1,771 MW MAE (9.9%)**. Days 1-2 were spot on (~700 MW off), then a cold snap pushed demand to 20,000-21,000 MW while the forecast stayed around 17,000-18,000.
 
 ## 🧠 The LSTM Setup
 
-Built a bidirectional LSTM with **9 engineered features**:
+Kept it as simple as possible:
 
-- ⏰ **Lag values**: 1hr, 24hr, 1 week back
-- 💼 **Market demand data** + its lags  
-- 🔄 **Time encodings**: cyclical hour/day/month patterns
+- **1 LSTM layer** (64 hidden units) + **1 linear layer** that outputs all 168 hours at once
+- **Early stopping** on the validation set, no hyperparameter search
+- ~30,000 parameters, trains in a few minutes on a laptop
 
-**Hyperparameters** (found via Optuna):
+**9 features:**
+- ⚡ **Ontario Demand**: the actual recent demand
+- 💼 **Market Demand**: includes exports, 0.96 correlated with Ontario Demand
+- ⏰ **Same hour last week** (lag 168)
+- 🔄 **Time encodings**: sin/cos for hour, day of week and month
+
 ```
-Hidden units: 32
-Layers: 1  
-Dropout: 0.016
-Learning rate: 0.00184
-Batch size: 23
+Hidden units:  64
+Layers:        1
+Learning rate: 0.001
+Batch size:    64
+Input:         168 hours (1 week)
+Output:        168 hours (next week)
 ```
 
-*Surprisingly, simple architectures beat complex ones for this task!*
+## 🔍 Key Findings
 
-## 🔍 Key Finding: Forecast Degradation
+**Each model fails differently:**
+- **SARIMA** ties the LSTM on day 1, then falls apart (~15% by day 7). Great at "right now", bad at a week out.
+- **Prophet** is flat at ~11% every day. It ignores recent demand, so day 1 is no better than day 7.
+- **Naive** beats both Prophet and SARIMA. The weekly pattern in this data is really strong.
+- **LSTM** goes from ~4% on day 1 to ~8% on day 7, and stays ahead of everything from day 2 on.
 
-**LSTM excels for days 1-3 but degrades by days 5-7**
+**Simpler won.** My first version had Optuna tuning, a bidirectional LSTM and extra layers. It was actually slightly *worse* than copying last week. The simple version is ~29% better.
 
-This happens because errors accumulate over time as the model uses its own predictions as inputs for future steps. Classic autoregressive problem!
-
-
+**Weather is the main weakness.** The worst misses are heatwaves and cold snaps that start mid-forecast. The model only sees the past week, so it can't see them coming. It also over-forecasts holidays like Christmas week.
 
 ## 💡 What I Learned
 
-- **LSTMs can beat traditional methods by 30-60%** for short-term energy forecasting
-- **But they're not magic** - performance degrades significantly after day 3
-- **For practical use**: LSTM for 1-3 day forecasts, ensemble approach for longer horizons
-- **Simple models often win** - don't overcomplicate the architecture
+- **Always compare against a naive baseline.** It's the only way to know if a model is actually adding value.
+- **Simple models often win.** Don't overcomplicate the architecture.
+- **Watch for leakage.** Tuning on the test set, fitting scalers on all the data and overlapping windows can all quietly inflate your results.
+- **Outliers aren't always errors.** In energy data, the extremes are often the most important part.
 
- ## Next Steps
+## 🚀 Next Steps
 
-* **Ensemble modeling**: Combine LSTM (days 1-3) with Prophet (days 4-7) to leverage each model's strengths
-* **External features**: Add weather data, holidays, and economic indicators for better accuracy
-* **Multi-horizon approach**: Train separate models optimized for different forecast periods
-* **Attention mechanisms**: Experiment with Transformers that might handle long sequences better
-* **Production pipeline**: Build real-time forecasting with model monitoring and retraining
-* **Error analysis**: Figure out when/why models fail to improve robustness
-* **Probabilistic forecasting**: Add uncertainty quantification for confidence intervals
+- **Temperature data**: biggest possible win. Heatwaves and cold snaps cause the worst misses.
+- **Holiday flag**: quick fix for the holiday over-forecasting.
+- **SARIMA + LSTM blend**: they tie on day 1, so averaging them early on might squeeze out a bit more accuracy.
+- **Prediction intervals**: give a range instead of a single number, so operators know how much to trust each forecast.
+
+## 🛠️ How to Run
+
+```bash
+git clone https://github.com/3twezzy/Ontario-Energy-Demand-Forecasting.git
+cd Ontario-Energy-Demand-Forecasting
+
+conda create -n energy python=3.11 -y
+conda activate energy
+conda install -c conda-forge pandas numpy matplotlib seaborn scikit-learn statsmodels prophet pytorch notebook -y
+
+jupyter notebook Ontario-Energy-Demand-Forecasting.ipynb
+```
+
+Then **Kernel → Restart Kernel and Run All Cells**. The whole notebook runs in a few minutes.
 
 ## 📍 Data Source
 
-Historical hourly energy demand from Ontario's electricity system operator (IESO) 🇨🇦
+Hourly energy demand from Ontario's Independent Electricity System Operator (IESO) 🇨🇦
 
-**Dataset**: 42k+ hours from Jan 2021 - Dec 2024
-              https://reports-public.ieso.ca/public/Demand/
-
-
-
-
+**Dataset**: 35,064 hours from Jan 2021 - Dec 2024, plus Jan 2025 for the real-world test
+https://reports-public.ieso.ca/public/Demand/
